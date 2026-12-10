@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SkinClash - 내 화장대 성분 궁합, 오늘 날씨까지 한 번에</title>
+<meta name="description" content="성분 충돌 진단, 날씨 연동 루틴, 잠든 돈 분석까지. 내 화장대를 관리해주는 스마트 스킨케어 서비스 SkinClash.">
+<script>document.documentElement.classList.toggle('dark',(localStorage.getItem('sc_dark')??String(matchMedia('(prefers-color-scheme: dark)').matches))==='true')</script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config={theme:{extend:{colors:{brand:'#F0476F',ink:'#2A2030'}}}}</script>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css" rel="stylesheet">
+<style type="text/tailwindcss">
+@layer base{html{scroll-behavior:smooth}body{font-family:Pretendard,sans-serif;letter-spacing:-.01em;background-color:#FBF5F7;background-image:radial-gradient(50rem 26rem at 90% -8%,rgba(255,154,98,.20),transparent),radial-gradient(40rem 26rem at -8% 6%,rgba(240,71,111,.12),transparent);background-attachment:fixed}}
+@layer components{
+.card{@apply bg-white rounded-2xl border border-slate-200/70 p-5 sm:p-6}
+.btn-p{@apply inline-flex items-center justify-center gap-1.5 rounded-xl px-5 py-3 text-sm font-semibold transition bg-brand text-white hover:bg-[#d93a60] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand}
+.btn-g{@apply inline-flex items-center justify-center gap-1.5 rounded-xl px-5 py-3 text-sm font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand}
+.pill{@apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold}
+.inp{@apply w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-3 text-sm focus:outline-none focus:border-brand focus:bg-white}
+dialog{@apply rounded-3xl p-0 w-[calc(100%-2rem)] max-w-md shadow-2xl}
+dialog::backdrop{background:rgba(15,23,42,.45)}
+}
+.tint-rose{background:#FFE4E9;color:#E11D48}.tint-amber{background:#FEF3C7;color:#B45309}.tint-violet{background:#EDE9FE;color:#7C3AED}.tint-emerald{background:#D1FAE5;color:#047857}.tint-brand{background:#FFE1E8;color:#F0476F}.tint-sky{background:#E0F2FE;color:#0369A1}
+@keyframes ring{from{stroke-dasharray:0 276.5}}
+@keyframes float{50%{transform:translateY(-8px)}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.float{animation:float 4s ease-in-out infinite}.rise{animation:rise .7s ease-out both}.d1{animation-delay:.1s}.d2{animation-delay:.2s}.d3{animation-delay:.3s}
+@media (prefers-reduced-motion:reduce){.float,.rise,circle{animation:none!important}}
+.soft{background:#FFE1E8;color:#2A2030}.dark .soft{background:rgba(240,71,111,.16);color:#F5EEF3}
+.dark{color-scheme:dark}
+.dark body{background-color:#14111A;background-image:radial-gradient(50rem 26rem at 90% -8%,rgba(255,154,98,.10),transparent),radial-gradient(40rem 26rem at -8% 6%,rgba(240,71,111,.12),transparent)}
+.dark header{background-color:rgba(20,17,26,.8)}
+.dark .bg-white,.dark .card,.dark dialog{background-color:#1F1A27}
+.dark .bg-slate-50{background-color:#251F2E}.dark .bg-slate-100{background-color:#2C2536}
+.dark .border-slate-100,.dark .border-slate-200,.dark .border-slate-200\/70{border-color:#2F2839}
+.dark .text-ink{color:#F5EEF3}.dark .text-slate-400{color:#8C8497}.dark .text-slate-500{color:#A39BAE}.dark .text-slate-600{color:#C2BAC9}.dark .text-slate-700{color:#D8D1DD}
+.dark .tint-rose{background:rgba(244,63,94,.18);color:#FB7185}.dark .tint-amber{background:rgba(245,158,11,.18);color:#FBBF24}.dark .tint-violet{background:rgba(139,92,246,.2);color:#A78BFA}.dark .tint-emerald{background:rgba(16,185,129,.18);color:#34D399}.dark .tint-brand{background:rgba(240,71,111,.2);color:#FB7192}.dark .tint-sky{background:rgba(14,165,233,.18);color:#38BDF8}
+.dark .btn-g{background-color:#2C2536;color:#E9DFE8}.dark .btn-g:hover{background-color:#382F44}.dark .hover\:bg-slate-100:hover{background-color:#2C2536}
+.dark .inp{background-color:#251F2E;border-color:#352D40}.dark .inp:focus{background-color:#1F1A27}
+</style>
+</head>
+<body class="text-ink antialiased">
+
+<header class="sticky top-0 z-40 bg-white/80 backdrop-blur border-b border-slate-200/60">
+  <div class="max-w-6xl mx-auto px-5 h-16 flex items-center justify-between gap-4">
+    <a href="#" class="flex items-center gap-2.5">
+      <span class="w-9 h-9 rounded-xl bg-brand text-white grid place-items-center font-black text-sm">SC</span>
+      <span class="font-extrabold text-lg tracking-tight">SkinClash</span>
+    </a>
+    <nav class="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600" aria-label="페이지 메뉴">
+      <a href="#features" class="hover:text-brand transition">핵심 기능</a>
+      <a href="#try" class="hover:text-brand transition">직접 체험</a>
+      <a href="#compat" class="hover:text-brand transition">구매 전 궁합 검사</a>
+    </nav>
+    <div class="flex items-center gap-2">
+      <button id="themeBtn" class="btn-g !px-3 !py-2" aria-label="다크 모드 전환"></button>
+      <button id="loginBtn" class="btn-g !py-2">로그인</button>
+      <span id="userBadge" class="hidden items-center gap-2 text-sm font-semibold"><span class="w-2 h-2 rounded-full bg-emerald-500"></span><span id="userName"></span><button id="logoutBtn" class="text-xs text-slate-500 hover:text-brand">로그아웃</button></span>
+      <a href="dashboard.html" data-dash class="btn-p !py-2">대시보드 시작하기</a>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- HERO -->
+<section class="px-5 pt-14 pb-20 sm:pt-20">
+  <div class="max-w-6xl mx-auto grid lg:grid-cols-12 gap-12 items-center">
+    <div class="lg:col-span-6 space-y-6">
+      <span class="rise pill !px-3.5 !py-1.5 tint-brand">성분 충돌 · 날씨 루틴 · 잠든 돈 분석</span>
+      <h1 class="rise d1 text-4xl sm:text-6xl font-black leading-[1.12] tracking-tight">내 화장대 성분 궁합,<br><span class="bg-gradient-to-r from-brand to-[#FF9A62] bg-clip-text text-transparent">오늘 날씨까지</span> 한 번에</h1>
+      <p class="rise d2 text-lg text-slate-600 leading-relaxed max-w-lg">레티놀과 비타민C처럼 같이 쓰면 안 되는 조합부터 방치된 화장품까지. SkinClash가 내 화장대를 대신 살펴보고 오늘의 루틴을 만들어줘요.</p>
+      <div class="rise d3 flex flex-wrap gap-3">
+        <a href="dashboard.html" data-dash class="btn-p !px-7 !py-3.5 text-base">무료로 시작하기 <span aria-hidden="true">→</span></a>
+        <a href="#try" class="btn-g !px-7 !py-3.5 text-base">먼저 체험해보기</a>
+      </div>
+      <dl class="rise d3 grid grid-cols-3 gap-3 max-w-md pt-2">
+        <div class="card !p-4"><dt class="text-xs text-slate-500">충돌 진단</dt><dd class="text-xl font-extrabold mt-0.5">실시간</dd></div>
+        <div class="card !p-4"><dt class="text-xs text-slate-500">날씨 연동</dt><dd class="text-xl font-extrabold mt-0.5 text-brand">부산</dd></div>
+        <div class="card !p-4"><dt class="text-xs text-slate-500">찾은 낭비</dt><dd class="text-xl font-extrabold mt-0.5">87,000원</dd></div>
+      </dl>
+    </div>
+
+    <div class="lg:col-span-6 relative" aria-hidden="true">
+      <div class="card !p-4 sm:!p-5 shadow-2xl shadow-brand/10 space-y-4">
+        <div class="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand to-[#FF9A62] text-white p-5 flex items-center justify-between">
+          <div class="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10"></div>
+          <div class="relative"><p class="text-xs text-white/75">오늘의 피부</p><p class="text-xl font-bold mt-1 leading-snug">박가은님,<br>오늘 피부는 건강해요</p></div>
+          <div class="relative"><svg viewBox="0 0 100 100" class="w-24 h-24 -rotate-90"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="8"/><circle cx="50" cy="50" r="44" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-dasharray="232 276.5" style="animation:ring 1.2s ease-out"/></svg><p class="absolute inset-0 grid place-items-center text-2xl font-extrabold">84</p></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-xl bg-slate-50 p-3.5"><span class="pill tint-rose">시간 분리</span><p class="text-sm font-bold mt-2">레티놀 + 비타민C</p><p class="text-xs text-slate-500 mt-0.5">아침·저녁으로 나눠 쓰세요</p></div>
+          <div class="rounded-xl bg-slate-50 p-3.5"><span class="pill tint-amber">D-30</span><p class="text-sm font-bold mt-2">비타민C 세럼</p><p class="text-xs text-slate-500 mt-0.5">산화 전에 먼저 소진</p></div>
+        </div>
+        <div class="flex items-center justify-around rounded-xl bg-slate-50 py-4" id="heroArt"></div>
+      </div>
+      <div class="float absolute -left-3 sm:-left-8 top-10 card !p-3.5 !rounded-xl shadow-xl flex items-center gap-3"><span class="w-9 h-9 rounded-lg tint-amber grid place-items-center" id="icSun"></span><div><p class="text-xs text-slate-500">부산 · 현재</p><p class="text-sm font-bold">맑음 16° · 자외선 높음</p></div></div>
+      <div class="float absolute -right-2 sm:-right-6 bottom-20 card !p-3.5 !rounded-xl shadow-xl flex items-center gap-3" style="animation-delay:1.4s"><span class="w-9 h-9 rounded-lg tint-emerald grid place-items-center" id="icCoin"></span><div><p class="text-xs text-slate-500">잠든 돈</p><p class="text-sm font-bold">87,000원</p></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 사용 흐름 -->
+<section class="px-5 pb-16">
+  <ol class="max-w-6xl mx-auto grid sm:grid-cols-3 gap-4">
+    <li class="card flex gap-4"><span class="w-10 h-10 rounded-xl tint-brand grid place-items-center font-black shrink-0">1</span><div><h3 class="font-bold">화장대 등록</h3><p class="text-sm text-slate-500 mt-1">사진이나 제품명으로 내 제품과 성분을 등록해요.</p></div></li>
+    <li class="card flex gap-4"><span class="w-10 h-10 rounded-xl tint-violet grid place-items-center font-black shrink-0">2</span><div><h3 class="font-bold">AI가 분석</h3><p class="text-sm text-slate-500 mt-1">충돌 조합, 산화 임박, 방치된 제품을 찾아줘요.</p></div></li>
+    <li class="card flex gap-4"><span class="w-10 h-10 rounded-xl tint-emerald grid place-items-center font-black shrink-0">3</span><div><h3 class="font-bold">오늘의 루틴</h3><p class="text-sm text-slate-500 mt-1">날씨와 피부 상태에 맞춘 아침·저녁 루틴을 받아요.</p></div></li>
+  </ol>
+</section>
+
+<!-- 핵심 기능 -->
+<section id="features" class="px-5 py-16">
+  <div class="max-w-6xl mx-auto">
+    <p class="text-sm font-bold text-brand">핵심 기능</p>
+    <h2 class="text-3xl sm:text-4xl font-black tracking-tight mt-1">화장대를 관리하는 6가지 방법</h2>
+    <p class="text-slate-500 mt-2 max-w-xl">성분 정보를 보여주는 데서 끝나지 않고, 내 제품과 내 하루에 맞춰 알려줘요.</p>
+    <div id="featGrid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-10"></div>
+  </div>
+</section>
+
+<!-- 체험 -->
+<section id="try" class="px-5 py-12">
+  <div class="max-w-6xl mx-auto">
+    <p class="text-sm font-bold text-brand">직접 체험</p>
+    <h2 class="text-3xl font-black tracking-tight mt-1">가입 없이 눌러보세요</h2>
+    <div class="grid lg:grid-cols-2 gap-6 mt-8">
+      <div class="card space-y-5">
+        <div class="flex items-start justify-between gap-3"><div><h3 class="text-lg font-bold">오늘의 피부 컨디션</h3><p class="text-sm text-slate-500 mt-0.5">상태를 고르면 점수와 루틴이 바뀌어요.</p></div><span id="cs" class="pill !px-3.5 !py-1.5 bg-brand text-white">컨디션 80점</span></div>
+        <div class="grid grid-cols-3 gap-2" id="skinBtns" role="group" aria-label="피부 상태"></div>
+        <div class="space-y-2">
+          <label class="flex items-center justify-between rounded-xl bg-slate-50 p-3.5 cursor-pointer text-sm"><span class="flex items-center gap-3"><input id="c1" type="checkbox" class="w-4 h-4 accent-[#F0476F]">트러블 및 붉은기 발생</span><span class="text-xs font-semibold text-slate-400">-12점</span></label>
+          <label class="flex items-center justify-between rounded-xl bg-slate-50 p-3.5 cursor-pointer text-sm"><span class="flex items-center gap-3"><input id="c2" type="checkbox" checked class="w-4 h-4 accent-[#F0476F]">세안 후 당김 · 각질 들뜸</span><span class="text-xs font-semibold text-slate-400">-8점</span></label>
+        </div>
+        <div id="cg" class="soft rounded-xl p-4 text-sm leading-relaxed"></div>
+      </div>
+      <div class="card space-y-5">
+        <div class="flex items-start justify-between gap-3"><div><h3 class="text-lg font-bold">스킨케어 루틴 타임라인</h3><p class="text-sm text-slate-500 mt-0.5">단계를 체크해 오늘 루틴을 완성하세요.</p></div><span id="rp" class="pill !px-3.5 !py-1.5 tint-violet">1 / 3 완료</span></div>
+        <div class="space-y-2" id="routine"></div>
+        <div class="flex items-center justify-between text-sm text-slate-500"><span>연속 달성 <b class="text-brand">5일째</b></span><span id="rm"></span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 궁합 검사 -->
+<section id="compat" class="px-5 py-12">
+  <div class="max-w-6xl mx-auto space-y-6">
+    <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand to-[#FF9A62] text-white p-7 sm:p-10">
+      <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-white/10"></div><div class="absolute right-32 -bottom-24 w-56 h-56 rounded-full bg-yellow-200/20"></div>
+      <div class="relative max-w-2xl"><span class="pill bg-white/20 text-white">구매 전 궁합 검사</span><h2 class="text-3xl sm:text-4xl font-black mt-3 leading-tight">사기 전에 먼저 확인하는<br>내 화장대 궁합</h2><p class="text-white/85 mt-3">보유 제품(수분 토너, 비타민C 세럼, 레티놀 크림)과 구매 예정 제품의 충돌·중복 여부를 확인해요.</p></div>
+    </div>
+    <div class="grid lg:grid-cols-12 gap-6">
+      <div class="card lg:col-span-7 space-y-4">
+        <h3 class="text-lg font-bold">구매 예정 제품 시뮬레이터</h3>
+        <div class="flex flex-col sm:flex-row gap-2.5"><select id="cand" class="inp flex-1" aria-label="구매 예정 제품"><option value="aha">AHA/BHA 고함량 필링 세럼</option><option value="cer">세라마이드 판테놀 장벽 크림</option><option value="vc">고농축 순수 비타민C 앰플</option></select><button id="runBtn" class="btn-p shrink-0">궁합 검사하기</button></div>
+        <div id="cr" class="rounded-xl p-5 space-y-1.5" aria-live="polite"></div>
+      </div>
+      <div class="card lg:col-span-5 space-y-3">
+        <h3 class="text-lg font-bold">소비·낭비 분석</h3>
+        <ul class="space-y-2.5 text-sm" id="waste"></ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section class="px-5 py-20">
+  <div class="max-w-3xl mx-auto text-center space-y-5">
+    <h2 class="text-3xl sm:text-5xl font-black tracking-tight leading-tight">내 화장대, 이제<br>똑똑하게 관리해요</h2>
+    <p class="text-slate-500">피부 타입만 알려주면 바로 시작할 수 있어요.</p>
+    <a href="dashboard.html" data-dash class="btn-p !px-8 !py-4 text-base">대시보드 시작하기 <span aria-hidden="true">→</span></a>
+  </div>
+</section>
+</main>
+
+<footer class="border-t border-slate-200/70 bg-white py-8 px-5">
+  <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-slate-500">
+    <span class="flex items-center gap-2 font-bold text-ink"><span class="w-6 h-6 rounded-lg bg-brand text-white grid place-items-center text-[11px]">SC</span>SkinClash</span>
+    <p>참고용 정보이며 피부과 진료를 대체하지 않아요.</p><p>© 2026 SkinClash</p>
+  </div>
+</footer>
+
+<dialog id="loginDlg">
+  <form id="loginForm" class="p-6 space-y-4">
+    <h3 class="text-lg font-bold">로그인</h3>
+    <p class="text-sm text-slate-500 -mt-2">내 화장대와 루틴 기록을 동기화해요.</p>
+    <input id="lEmail" type="email" required class="inp" placeholder="이메일" aria-label="이메일">
+    <input type="password" required class="inp" placeholder="비밀번호" aria-label="비밀번호">
+    <button class="btn-p w-full">로그인하기</button>
+    <button type="button" id="demoBtn" class="btn-g w-full">박가은 데모 계정으로 로그인</button>
+  </form>
+</dialog>
+
+<script>
+const $=s=>document.querySelector(s);
+const I={sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',moon:'<path d="M20 14a8 8 0 11-10-10 6 6 0 0010 10z"/>',shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M12 8v5M12 16v.01"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',coin:'<circle cx="12" cy="12" r="9"/><path d="M12 7v10M9.5 9.5c0-1 1-1.5 2.5-1.5s2.5.5 2.5 1.5-1 1.5-2.5 1.5-2.5.5-2.5 1.5 1 1.5 2.5 1.5 2.5-.5 2.5-1.5"/>',sprout:'<path d="M12 21v-8"/><path d="M12 13c0-4 3-6 7-6 0 4-3 6-7 6z"/><path d="M12 15c0-3-2-5-6-5 0 3 2 5 6 5z"/>',chat:'<path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/>'};
+const ic=(n,c='w-5 h-5')=>`<svg class="${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const ART=(k,c)=>{const d='#2B2433';return `<svg viewBox="0 0 64 64" class="h-16 w-16 drop-shadow" aria-hidden="true">${{jar:`<rect x="13" y="20" width="38" height="12" rx="3" fill="${d}"/><rect x="9" y="32" width="46" height="24" rx="9" fill="${c}"/><rect x="19" y="38" width="26" height="10" rx="2" fill="#fff" opacity=".7"/>`,dropper:`<rect x="27" y="3" width="10" height="13" rx="5" fill="${d}"/><rect x="24" y="14" width="16" height="7" rx="2" fill="${d}"/><rect x="17" y="21" width="30" height="38" rx="8" fill="${c}"/><rect x="21" y="36" width="22" height="12" rx="2" fill="#fff" opacity=".7"/>`,bottle:`<rect x="25" y="4" width="14" height="10" rx="2" fill="${d}"/><rect x="28" y="14" width="8" height="6" fill="${c}"/><rect x="16" y="20" width="32" height="40" rx="9" fill="${c}"/><rect x="21" y="34" width="22" height="12" rx="2" fill="#fff" opacity=".7"/>`,tube:`<rect x="14" y="3" width="36" height="6" rx="2" fill="${c}"/><path d="M15 9h34l-4 38H19z" fill="${c}"/><rect x="22" y="47" width="20" height="12" rx="3" fill="${d}"/><rect x="21" y="20" width="22" height="14" rx="2" fill="#fff" opacity=".7"/>`}[k]}</svg>`};
+$('#heroArt').innerHTML=[['jar','#F472B6'],['dropper','#FB923C'],['bottle','#38BDF8'],['tube','#FACC15']].map(a=>ART(...a)).join('');
+$('#icSun').innerHTML=ic('sun');$('#icCoin').innerHTML=ic('coin');
+
+/* 기능 카드 */
+$('#featGrid').innerHTML=[
+['shield','tint-rose','성분 교차 진단','레티놀+비타민C 같은 주의 조합을 내 화장대 기준으로 찾아 시간대를 나눠 안내해요.'],
+['sun','tint-amber','부산 실시간 날씨 루틴','날씨, 자외선, 미세먼지를 반영해 오늘의 아침·저녁 케어를 추천해요. 비 오는 날엔 창에 빗방울이 맺혀요.'],
+['clock','tint-violet','유통기한·산화 관리','개봉일과 사용기한을 기록해 산화가 임박한 제품부터 쓰도록 알려줘요.'],
+['coin','tint-emerald','화장대 속 잠든 돈','30일 넘게 쓰지 않은 제품의 총 금액을 보여주고, 다시 쓰도록 도와줘요.'],
+['sprout','tint-brand','피부 키우기','루틴을 지키고 충돌을 피할수록 피부 캐릭터가 건강해져요. 연속 달성과 뱃지는 덤이에요.'],
+['chat','tint-sky','AI 피부 챗봇','"내 화장대에서 충돌하는 성분 알려줘"처럼 내 데이터를 바탕으로 답해줘요.']
+].map(f=>`<article class="card hover:-translate-y-1 hover:shadow-xl transition"><div class="w-12 h-12 rounded-xl grid place-items-center ${f[1]}">${ic(f[0],'w-6 h-6')}</div><h3 class="text-lg font-bold mt-5">${f[2]}</h3><p class="text-sm text-slate-500 mt-2 leading-relaxed">${f[3]}</p></article>`).join('');
+
+/* 컨디션 체크 */
+let skin='건조함';const SK=[['건조함',12],['유분 과다',8],['민감도 높음',16]];
+const GUIDE={trouble:t=>`<b>추천 루틴 (${t} · 진정 집중)</b><br>붉은기·트러블 신호가 있어 산과 레티놀 단계를 줄이고 진정 위주로 가볍게 케어하세요.`,'유분 과다':'<b>추천 루틴 (유분 과다)</b><br>산뜻한 수분 젤과 토너 중심으로 유수분 밸런스를 맞추고 오일 레이어링은 피하세요.','민감도 높음':'<b>추천 루틴 (민감도 높음)</b><br>자극 성분을 최소화하고 장벽 보호 크림 위주로 단순하게 유지하세요.','건조함':'<b>추천 루틴 (건조함)</b><br>수분 토너 레이어링 후 보습 크림을 듬뿍 바르고, 고자극 각질 케어는 잠시 쉬어가세요.'};
+function cond(){const tr=$('#c1').checked,ti=$('#c2').checked;const sc=Math.max(40,100-SK.find(s=>s[0]===skin)[1]-(tr?12:0)-(ti?8:0));
+ $('#cs').textContent='컨디션 '+sc+'점';$('#cg').innerHTML=tr?GUIDE.trouble(skin):GUIDE[skin];
+ $('#skinBtns').innerHTML=SK.map(s=>`<button data-skin="${s[0]}" aria-pressed="${skin===s[0]}" class="py-3 rounded-xl text-sm font-semibold transition ${skin===s[0]?'bg-brand text-white':'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${s[0]}</button>`).join('')}
+$('#skinBtns').addEventListener('click',e=>{const b=e.target.closest('[data-skin]');if(b){skin=b.dataset.skin;cond()}});
+$('#c1').onchange=$('#c2').onchange=cond;cond();
+
+/* 루틴 타임라인 */
+const RT=[['AM 08:00','약산성 클렌저 & 판테놀 토너',1],['AM 08:10','비타민C 세럼 & 자외선 차단제',0],['PM 22:00','레티놀 크림 (격일 단독 사용)',0]];
+$('#routine').innerHTML=RT.map(r=>`<label class="flex items-center gap-3 rounded-xl bg-slate-50 p-3.5 cursor-pointer"><input type="checkbox" ${r[2]?'checked':''} class="rt w-4 h-4 accent-[#F0476F]"><span class="pill tint-brand shrink-0">${r[0]}</span><span class="text-sm font-semibold">${r[1]}</span></label>`).join('');
+function rout(){const c=[...document.querySelectorAll('.rt')],n=c.filter(x=>x.checked).length;$('#rp').textContent=n+' / '+c.length+' 완료';$('#rm').textContent=n===c.length?'오늘 루틴 완료!':'남은 단계를 체크해 보세요'}
+document.querySelectorAll('.rt').forEach(c=>c.onchange=rout);rout();
+
+/* 궁합 검사 */
+const CR={aha:['tint-amber','주의 조합 · 구매 신중','호환도 58/100','AHA/BHA 필링 세럼 × 보유 중인 레티놀 크림','각질 제거 산 성분과 레티놀을 함께 쓰면 장벽이 약해질 수 있어요. 같은 날 병용을 피하고 보습 위주로 케어하세요.'],cer:['tint-emerald','궁합 양호 · 구매 추천','호환도 94/100','세라마이드 판테놀 크림 × 기존 화장대 루틴','충돌 성분이 없고 레티놀·비타민C 루틴 뒤 장벽 보호용으로 잘 어울려요.'],vc:['tint-violet','중복 성분 · 구매 보류','호환도 65/100','고농축 비타민C 앰플 × 보유 중인 비타민C 세럼','같은 계열 성분이 겹쳐 과소비로 이어질 수 있어요. 기존 제품을 먼저 소진한 뒤 고려하세요.']};
+function compat(){const r=CR[$('#cand').value];$('#cr').className='rounded-xl p-5 space-y-1.5 '+r[0];$('#cr').innerHTML=`<div class="flex items-center justify-between text-xs font-bold"><span>${r[1]}</span><span>${r[2]}</span></div><p class="text-base font-bold text-ink">${r[3]}</p><p class="text-sm leading-relaxed text-slate-600">${r[4]}</p>`}
+$('#runBtn').onclick=compat;compat();
+$('#waste').innerHTML=[['사용 빈도 낮은 제품 (2개)','최근 30일 미사용 립·블러셔','점검 필요','tint-amber'],['장기 방치 · 임박 (1개)','비타민C 세럼 산화 및 기한 확인','우선 소진','tint-violet'],['다음 달 구매 불필요','수분 토너·클렌저 재고 충분','지출 방어','tint-emerald']].map(w=>`<li class="flex items-start justify-between gap-3 rounded-xl bg-slate-50 p-4"><div><p class="font-semibold">${w[0]}</p><p class="text-slate-500 mt-0.5">${w[1]}</p></div><span class="pill shrink-0 ${w[3]}">${w[2]}</span></li>`).join('');
+
+/* 다크모드 · 로그인 */
+const theme=()=>{const d=document.documentElement.classList.contains('dark');$('#themeBtn').innerHTML=ic(d?'sun':'moon','w-4 h-4')};
+$('#themeBtn').onclick=()=>{const d=document.documentElement.classList.toggle('dark');try{localStorage.setItem('sc_dark',d)}catch(e){}theme()};theme();
+const login=n=>{$('#loginBtn').classList.add('hidden');$('#userBadge').classList.remove('hidden');$('#userBadge').classList.add('flex');$('#userName').textContent=n;$('#loginDlg').close()};
+$('#loginBtn').onclick=()=>$('#loginDlg').showModal();
+$('#loginForm').onsubmit=e=>{e.preventDefault();login(($('#lEmail').value.split('@')[0]||'사용자')+'님')};
+$('#demoBtn').onclick=()=>login('박가은님');
+$('#logoutBtn').onclick=()=>{$('#userBadge').classList.add('hidden');$('#userBadge').classList.remove('flex');$('#loginBtn').classList.remove('hidden')};
+</script>
+</body>
+</html>
